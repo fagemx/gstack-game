@@ -4,12 +4,13 @@
 
 [繁體中文](README.zh-TW.md)
 
-29 interactive AI skills for game development — from creative spark to shipped build. Covers the **complete game production workflow**: spark exploration, design review, prototype planning, implementation handoff, game feel diagnosis, playability assessment, code review, QA, and release. Built on [gstack](https://github.com/garrytan/gstack)'s engineering architecture and review methodology, fully rewritten for game development.
+29 Claude Code skills for game development, from exploring an idea and scoping a prototype to reviewing code, playtesting and shipping.
 
-> **What this IS:** A structured game development support system — it helps you protect early creative sparks, then judge, score, and improve your game design and code when you are ready.
-> **What this is NOT:** A game builder or code generator — it doesn't implement features or create assets for you.
+I kept the template engine and review method from Garry Tan’s [gstack](https://github.com/garrytan/gstack) and adapted the questions for game prototypes. Suppose a pitch says players will come back for daily quests. Once they've finished the first one, what new choice makes tomorrow's quest worth playing?
 
-gstack is Garry Tan's AI engineering workflow for Web/SaaS. gstack-game ports that same methodology to game dev: game design theory (MDA, SDT, Flow State) replaces SaaS metrics (MRR, churn). Core loop, retention hooks, and Sink/Faucet economy models replace API endpoints and database schemas. The engineering backbone (template engine, preamble injection, anti-sycophancy) maintains gstack-level quality.
+The [batch reviewer](https://github.com/fagemx/gstack-game/pull/44) saves each draft with its feedback so you can compare the answers. A score tells the tool when to stop revising. You still need a playtest to find out whether players come back.
+
+[What changed from gstack](#relationship-to-gstack) · [Review walkthrough in Traditional Chinese](https://fagemx.github.io/cases/gstack-game/#workflow) · [Tests for the stopping rule](test/game-autoplan.test.ts)
 
 **Who this is for:**
 - **Solo indie developers** — structured design review and QA even as a one-person team
@@ -224,6 +225,16 @@ Each skill feeds the next. `/spark-lens` can leave an optional spark trace befor
 | `/unfreeze` | Removes `/guard` scope restriction |
 
 ---
+
+## Batch review and resume
+
+A draft might claim that players will discover the dash on their own. If nobody has played yet, the rewrite should propose a test. Watch how a player tackles the first broken bridge without prompting them. The outcome is still unknown.
+
+The reviewer receives excerpts matched against the original draft, including headings and paragraph context. The scoring prompt asks the model to distinguish plans from observations. Check counts, quotes and outcomes against your notes before sharing a revision.
+
+- A score at or above `--threshold` passes. If no round passes, `final.md` still contains the best draft and the summary reports `max_loops`.
+- `--resume` regrades saved rounds at the new threshold. Keep the original input, model, prompt version, `review-state.json` and prior round files together.
+- If a batch stopped before some documents started, use a unique filename filter with `--doc` to resume one saved document at a time. For missing files, changed inputs or output from an earlier release, choose a fresh `--output` directory and omit `--resume`.
 
 ## Relationship to gstack
 

@@ -4,12 +4,13 @@
 
 [English](README.md)
 
-29 個互動式 AI 技能，涵蓋**完整的遊戲製作工作流**：創作火花探索、設計審查、原型切片規劃、實作交接、遊戲手感診斷、可玩性評估、程式碼審查、QA、發布。基於 [gstack](https://github.com/garrytan/gstack) 的工程架構和審查方法論，為遊戲開發全面重寫。
+29 個 Claude Code 技能，從發想、玩法設計、原型規劃，一路用到程式碼審查、試玩與發布。
 
-> **這是什麼：** 遊戲開發支援系統——先幫你保護早期創作火花，等你準備好，再幫你判斷、評分、改善遊戲設計和程式碼。
-> **這不是什麼：** 不是遊戲生成器，不會幫你寫程式碼或做美術素材。
+我沿用 Garry Tan 的 [gstack](https://github.com/garrytan/gstack) 範本引擎和審查方法，把審稿問題改成遊戲原型能驗證的事。企劃寫「玩家每天都會回來解任務」，第一天解完了，第二天有什麼新玩法值得回來試？
 
-gstack 是 Garry Tan 為 Web/SaaS 開發打造的 AI 工程工作流。gstack-game 把同一套方法論搬到遊戲開發：用遊戲設計理論（MDA、SDT、Flow State）取代 SaaS 指標（MRR、churn），用 core loop、retention hook、Sink/Faucet 經濟模型取代 API endpoint 和 database schema。工程骨架（template engine、preamble injection、反諂媚機制）維持 gstack 同等品質。
+[批次審稿](https://github.com/fagemx/gstack-game/pull/44)會留下每輪的稿件和評語，方便比對哪一版真的回答了問題。評分只用來決定要不要再改一輪，玩家會不會回來，還是要靠試玩確認。
+
+[我改了哪些部分](#與-gstack-的關係) · [看一次改稿與評分](https://fagemx.github.io/cases/gstack-game/#workflow) · [交稿條件測試](test/game-autoplan.test.ts)
 
 **適合誰：**
 - **獨立遊戲開發者** — 一個人也能有結構化的設計審查和 QA 流程
@@ -166,6 +167,16 @@ gstack-game 是一套流程，不是工具集合。Skill 按照遊戲開發 spri
 | `/unfreeze` | 解除 `/guard` 的範圍限制 |
 
 ---
+
+## 批次審稿與續跑
+
+如果企劃寫著「玩家自然就會發現衝刺」，但還沒找人試玩，改稿時就應該寫下要觀察什麼。例如，第一次遇到斷橋時，先不提醒操作，看玩家會怎麼過去。這是一份待驗證的計畫。
+
+程式會回原稿比對試玩摘錄，連同段落和標題一起交給評分模型。提示詞要求模型區分提案和觀察。提交給團隊前，請再核對玩家人數、引言和結果。
+
+- 用 `--threshold` 設定及格分數。平均剛好等於門檻就通過。輪數用盡仍未達標時，`final.md` 會保留最佳稿，摘要標示為 `max_loops`。
+- 只要原稿、模型和審稿版本一致，`--resume` 就能依新門檻重算已存的輪次。先前的紀錄和 `review-state.json` 都要保留。
+- 批次中有稿件還沒開始時，用 `--doc` 篩選已有完整紀錄的檔名，先確認只符合要續跑的稿件。舊版輸出、缺檔或原稿有變動時，請換新的 `--output` 目錄，不加 `--resume` 重新開始。
 
 ## 與 gstack 的關係
 

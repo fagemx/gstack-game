@@ -234,8 +234,6 @@ Respond with ONLY valid JSON:
     {"dimension": "Playtest Evidence", "score": <0-10>, "evidence": "<quote>", "improvement_note": "<...>"},
     {"dimension": "Differentiation Durability", "score": <0-10>, "evidence": "<quote>", "improvement_note": "<...>"}
   ],
-  "average": <calculated average>,
-  "pass": <true if average >= 7>,
   "summary": "<2-3 sentence assessment>"
 }
 

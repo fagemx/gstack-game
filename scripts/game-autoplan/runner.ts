@@ -9,7 +9,7 @@ import type { PipelineConfig, DocResult, GapAnalysis, ScoreResult, RoundResult }
 import { CostTracker } from './cost-tracker';
 import { interrogate } from './stage-interrogate';
 import { fix } from './stage-fix';
-import { score } from './stage-score';
+import { grade, score } from './stage-score';
 
 function docIdFromFile(filename: string): string {
   return filename.replace(/\.md$/, '');
@@ -73,29 +73,25 @@ async function processDoc(
         const scoreFile = path.join(outDir, `score-v${r}.json`);
         const revisedFile = path.join(outDir, `revised-v${r}.md`);
         if (fs.existsSync(scoreFile) && fs.existsSync(revisedFile)) {
-          const prevScore = JSON.parse(fs.readFileSync(scoreFile, 'utf-8')) as ScoreResult;
+          const saved = JSON.parse(fs.readFileSync(scoreFile, 'utf-8'));
+          const prevScore = grade(saved, config.pass_threshold);
           const revisedDoc = fs.readFileSync(revisedFile, 'utf-8');
+          if (saved.pass !== prevScore.pass || saved.average !== prevScore.average) {
+            fs.writeFileSync(scoreFile, JSON.stringify(prevScore, null, 2));
+          }
           rounds.push({ round: r, revised_doc: revisedDoc, score: prevScore });
           currentDoc = revisedDoc;
           lastScore = prevScore;
           startRound = r + 1;
           console.log(`  [${docId}] Found round ${r}: score=${prevScore.average.toFixed(1)}`);
-          if (prevScore.average >= config.pass_threshold) break;
+          if (prevScore.pass) break;
         } else {
           break;
         }
       }
 
-      // Already passed?
-      if (lastScore && lastScore.average >= config.pass_threshold) {
+      if (lastScore?.pass) {
         console.log(`  [${docId}] Already passed (${lastScore.average.toFixed(1)} >= ${config.pass_threshold})`);
-        const bestRound = rounds.reduce((best, r) => r.score.average > best.score.average ? r : best);
-        fs.writeFileSync(path.join(outDir, 'final.md'), bestRound.revised_doc);
-        return {
-          doc_id: docId, doc_file: docFile, gap_analysis: gapData,
-          rounds, final_score: bestRound.score.average, final_doc: bestRound.revised_doc,
-          status: 'pass', tokens_used: totalTokens, duration_ms: Date.now() - start,
-        };
       }
     } else {
       // Stage 1: Interrogate
@@ -108,7 +104,7 @@ async function processDoc(
     }
 
     // Review-fix loop
-    for (let round = startRound; round <= config.max_loops; round++) {
+    for (let round = startRound; !lastScore?.pass && round <= config.max_loops; round++) {
       if (costTracker.overBudget()) {
         console.warn(`  [${docId}] Budget exceeded, stopping at round ${round}`);
         break;
@@ -125,7 +121,7 @@ async function processDoc(
       // Stage 3: Score
       console.log(`  [${docId}] Stage 3 (round ${round}): Scoring...`);
       const scoreResult = await withRetry(() =>
-        score(config.model, fixResult.data, docId, round),
+        score(config.model, fixResult.data, docId, round, config.pass_threshold),
       );
       addTokens(scoreResult.tokens);
       fs.writeFileSync(
@@ -139,15 +135,9 @@ async function processDoc(
         score: scoreResult.data,
       });
 
-      const avg = scoreResult.data.average;
-      console.log(`  [${docId}] Round ${round} score: ${avg.toFixed(1)} ${avg >= config.pass_threshold ? '✓' : '✗'}`);
-
-      if (scoreResult.data.pass) {
-        break;
-      }
-
       currentDoc = fixResult.data;
       lastScore = scoreResult.data;
+      console.log(`  [${docId}] Round ${round} score: ${lastScore.average.toFixed(1)} ${lastScore.pass ? '✓' : '✗'}`);
     }
 
     // Pick best round
@@ -187,6 +177,9 @@ export async function runPipeline(config: PipelineConfig): Promise<{
   results: DocResult[];
   costSummary: ReturnType<CostTracker['summary']>;
 }> {
+  if (!Number.isFinite(config.pass_threshold) || config.pass_threshold < 0 || config.pass_threshold > 10) {
+    throw new Error('--threshold must be a number between 0 and 10');
+  }
   const costTracker = new CostTracker(config.budget);
 
   // Discover documents

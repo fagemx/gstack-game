@@ -36,7 +36,7 @@ function parseArgs(args: string[]): PipelineConfig {
     output_dir,
     concurrency: Number(get('--concurrency', '3')),
     max_loops: Number(get('--max-loops', '3')),
-    pass_threshold: Number(get('--threshold', '7')),
+    pass_threshold: has('--threshold') ? Number(get('--threshold', '').trim() || NaN) : 7,
     model: get('--model', 'claude-sonnet-4-6'),
     budget: Number(get('--budget', '10')),
     dry_run: has('--dry-run'),
@@ -62,7 +62,7 @@ Options:
   --output <dir>      Output directory (default: {input}/../review-results)
   --concurrency <n>   Parallel document processing (default: 3)
   --max-loops <n>     Max fix-score rounds per document (default: 3)
-  --threshold <n>     Pass score threshold (default: 7)
+  --threshold <n>     Inclusive pass score, 0-10 (default: 7). Resume regrades saved rounds.
   --model <model>     Anthropic model ID (default: claude-sonnet-4-6)
   --budget <n>        Max spend in USD (default: 10)
   --dry-run           Preview without API calls

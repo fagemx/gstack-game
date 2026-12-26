@@ -7,11 +7,25 @@ import type { ScoreResult, ApiCallResult } from './types';
 import { scorePrompt } from './prompts';
 import { callClaude } from './call-claude';
 
+// Only the six dimension scores are inputs. The model and saved rounds may
+// have supplied an incorrect average or a verdict for a different threshold.
+export function grade(data: Omit<ScoreResult, 'average' | 'pass'>, threshold: number): ScoreResult {
+  const dimensions = data?.dimensions;
+  if (!Array.isArray(dimensions) || dimensions.length !== 6 ||
+      dimensions.some(d => !Number.isFinite(d?.score) || d.score < 0 || d.score > 10)) {
+    throw new Error('Expected six dimension scores between 0 and 10');
+  }
+  const total = dimensions.reduce((sum, d) => sum + d.score, 0);
+  const average = Number((total / dimensions.length).toFixed(1));
+  return { ...data, average, pass: average >= threshold };
+}
+
 export async function score(
   model: string,
   docContent: string,
   docId: string,
   round: number,
+  threshold: number,
 ): Promise<ApiCallResult<ScoreResult>> {
   const prompt = scorePrompt(docContent, docId, round);
   const result = await callClaude(prompt, model, 8192);
@@ -21,17 +35,8 @@ export async function score(
     throw new Error(`Stage 3 returned non-JSON for ${docId}: ${result.text.slice(0, 200)}`);
   }
 
-  const data = JSON.parse(jsonMatch[0]) as ScoreResult;
-  // Recalculate average to prevent model arithmetic errors
-  if (data.dimensions?.length) {
-    data.average = Number(
-      (data.dimensions.reduce((sum, d) => sum + d.score, 0) / data.dimensions.length).toFixed(1),
-    );
-    data.pass = data.average >= 7;
-  }
-
   return {
-    data,
+    data: grade(JSON.parse(jsonMatch[0]), threshold),
     tokens: { input: result.input_tokens, output: result.output_tokens },
   };
 }

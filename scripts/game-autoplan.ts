@@ -36,7 +36,7 @@ function parseArgs(args: string[]): PipelineConfig {
     output_dir,
     concurrency: Number(get('--concurrency', '3')),
     max_loops: Number(get('--max-loops', '3')),
-    pass_threshold: Number(get('--threshold', '7')),
+    pass_threshold: has('--threshold') ? Number(get('--threshold', '').trim() || NaN) : 7,
     model: get('--model', 'claude-sonnet-4-6'),
     budget: Number(get('--budget', '10')),
     dry_run: has('--dry-run'),
@@ -62,12 +62,13 @@ Options:
   --output <dir>      Output directory (default: {input}/../review-results)
   --concurrency <n>   Parallel document processing (default: 3)
   --max-loops <n>     Max fix-score rounds per document (default: 3)
-  --threshold <n>     Pass score threshold (default: 7)
+  --threshold <n>     Inclusive pass score, 0-10 (default: 7). Resume regrades saved rounds.
   --model <model>     Anthropic model ID (default: claude-sonnet-4-6)
   --budget <n>        Max spend in USD (default: 10)
   --dry-run           Preview without API calls
   --doc <id>          Process single document (substring match on filename)
-  --resume            Resume from existing artifacts (skip completed stages)
+  --resume            Requires matching inputs, model, prompts and review-state.json.
+                      For a fresh review, use a new --output directory without --resume.
   --help              Show this help
 
 Stages:
@@ -85,6 +86,7 @@ Output:
   {output_dir}/
     {doc-id}/
       gap-analysis.json     Stage 1 findings
+      review-state.json     Inputs and completed rounds for resume
       revised-v1.md         Stage 2 round 1
       score-v1.json         Stage 3 round 1
       revised-v2.md         Stage 2 round 2 (if needed)

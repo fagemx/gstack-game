@@ -67,7 +67,8 @@ Options:
   --budget <n>        Max spend in USD (default: 10)
   --dry-run           Preview without API calls
   --doc <id>          Process single document (substring match on filename)
-  --resume            Resume from existing artifacts (skip completed stages)
+  --resume            Requires matching inputs, model, prompts and review-state.json.
+                      For a fresh review, use a new --output directory without --resume.
   --help              Show this help
 
 Stages:
@@ -85,6 +86,7 @@ Output:
   {output_dir}/
     {doc-id}/
       gap-analysis.json     Stage 1 findings
+      review-state.json     Inputs and completed rounds for resume
       revised-v1.md         Stage 2 round 1
       score-v1.json         Stage 3 round 1
       revised-v2.md         Stage 2 round 2 (if needed)

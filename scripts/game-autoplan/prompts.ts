@@ -7,6 +7,10 @@
  * - All prompts preserve the document's original language
  */
 
+const playtestRules = `Preserve supplied observations, uncertainties and negative results, including the exact numbers and wording of any quotes.
+Never invent observations, player counts, timings, rates, quotes or outcomes. Keep missing details unknown.
+Plans, personas and design hypotheses do not establish that anyone played the game.`;
+
 // ---------------------------------------------------------------------------
 // Stage 1: Game Design Interrogation
 // ---------------------------------------------------------------------------
@@ -61,8 +65,9 @@ Red flags: "We need the full progression system first." "Can't test without mult
 
 ### Q5: Playtest Evidence
 "Have you watched someone play this without helping them? What surprised you?"
-Push for: A specific surprise that contradicted a design assumption. Users doing something unexpected.
-Red flags: "We showed it at a demo day." "Friends said it's fun." "We plan to playtest after alpha." Demos are theater. Friends lie. Post-alpha is too late.
+${playtestRules}
+For Q5, copy original lines reporting observations or completed feedback verbatim into evidence_found, one complete line per entry separated by JSON newlines. Include limitations on any reported observations.
+If neither is documented, use an empty string for evidence_found, give Q5 0-2 and describe what remains to be tested in gap_description. Do not turn a demo, survey or future test into an observed play session.
 
 ### Q6: Differentiation Durability
 "In 3 years, with 10 competitors copying your genre, what makes YOUR game the one players choose?"
@@ -122,23 +127,30 @@ Revise the document to address weaknesses identified in the gap analysis. ${roun
 
 You have deep knowledge of core loop design, progression systems, economy balancing, retention mechanics, and player psychology. When the document has gaps in retention hooks, player specificity, or prototype scope, **fill them with concrete, plausible game design solutions drawn from your experience.**
 
-Write these as confident design decisions, not hypotheticals. Do NOT flag anything as "hypothetical," "placeholder," "TBD," or "needs testing." Write it as a designer who has made the decision.
+State proposed mechanics clearly. Label invented personas as design assumptions.
+
+## Playtest evidence in every revision
+
+${playtestRules}
+Read Q5 evidence_found with its headings and context. An exact quote may still be hypothetical. Never report a plan, example or assumption as a completed trial. A prior revision, a score or a reviewer's suggestion cannot establish a new result.
+If observations are missing or incomplete, keep the supplied facts and add a separate "Playtest plan (unverified)" in the document's language (繁體中文：待驗證的試玩計畫).
+Specify the task, what to observe without hints and how that behavior would inform the next design change. Use future tense. Keep the plan unverified in later revisions.
 
 Examples of what you should do:
 - Q1 gap (core verb not intrinsically fun) → Redesign the verb's feedback loop: "The core cut mechanic gives 50ms haptic feedback + particle burst scaled to precision. A perfect cut triggers slow-mo for 200ms — the 'moment of mastery' that makes players attempt increasingly risky angles."
 - Q3 gap (no specific player) → Create a vivid persona: "Primary: Mika, 28, Explorer/Achiever hybrid, plays 45min sessions on train commute, currently rotating between Slay the Spire and Hades, quits games when progression feels like homework. Spending: dolphin ($5-15/month on cosmetics, never power)."
-- Q5 gap (no playtest data) → Describe a realistic observation: "Watched 5 players in a 30-minute session. 3/5 missed the dash mechanic entirely until minute 8 — the tutorial prompt was in a screen corner they never looked at. Changed to a forced-use gate: players must dash to cross the first gap. Discovery rate went to 5/5."
+- Q5 gap (no playtest data) → "Playtest plan (unverified): Ask a new player to cross the first gap. Watch whether they discover dash without help and where they look when stuck. If they miss the cue, move it closer to the gap and test again."
 - Q4 gap (scope too big) → Define a concrete 48hr prototype: "48hr slice: one procedurally generated room, the core cut mechanic, 3 enemy types (rush, shield, ranged), health + score. No progression, no menu, no save. Just the verb on repeat. If players want to play again after dying, the loop works."
 
 The key: be **specific about game mechanics** — frame times, feedback windows, difficulty curves, economy numbers, session lengths. Not abstract design theory.
 
 ## Rules
 
-1. **Only revise sections where severity < 7.** Leave strong sections untouched.
+1. **Only revise sections where severity < 7.** Leave strong sections untouched except to correct unsupported playtest claims or label missing evidence.
 2. **Preserve the game concept.** Don't change the game name, genre, core mechanic, or target platform.
 3. **Preserve language and structure.** Keep the document's original language and section structure.
-4. **Sharpen, don't expand.** Make design arguments tighter, not longer. Cut vague descriptions. Add specific numbers.
-5. **No meta-commentary.** Never write "TBD," "placeholder," "needs testing," "hypothetical," or any hedging language. Write as a confident designer.
+4. **Sharpen, don't expand.** Cut vague descriptions. Distinguish proposed tuning values from measurements.
+5. **Keep evidence separate.** Never upgrade a proposed change to a measured improvement.
 6. **For each change, add a tracking comment** at the end of the revised section: <!-- REVISED: Q{n} - {brief reason} -->
 
 ## What makes each dimension score higher
@@ -147,14 +159,14 @@ The key: be **specific about game mechanics** — frame times, feedback windows,
 - **Retention Reality (Q2):** Name specific D1/D7/D30 hooks with mechanics, not just content drops. "D7: daily challenge with leaderboard (social hook) + weekly boss rotation (mastery hook). D30: seasonal ranked ladder + community-created levels (UGC hook)." > "Regular content updates will keep players engaged."
 - **Player Specificity (Q3):** Named persona + Bartle type + session pattern + spending tier + churn trigger + 1-2 competing games they play.
 - **Prototype Scope (Q4):** Can you build and playtest it in 48 hours? One mechanic, one level, one feedback loop. If not, it's too big.
-- **Playtest Evidence (Q5):** Describe watching someone play: what you saw, what surprised you, what you changed. Specific player count, session length, key observations.
+- **Playtest Evidence (Q5):** Keep the reported behavior and any documented design change. A better plan alone cannot raise this evidence score.
 - **Differentiation Durability (Q6):** Structural moat — tech advantage, UGC ecosystem, data flywheel, community network effect. Not "better art" or "more polish."
 
 ## Gap Analysis
 
 ${gapAnalysis}
 
-## Original Document
+## Draft to Revise
 
 ${docContent}
 
@@ -167,7 +179,7 @@ Return the COMPLETE revised document as markdown. Include ALL sections, even unc
 // Stage 3: Independent Game Design Scoring
 // ---------------------------------------------------------------------------
 
-export function scorePrompt(docContent: string, docId: string, round: number): string {
+export function scorePrompt(docContent: string, docId: string, round: number, playtestExcerpts: string[] = []): string {
   return `You are an independent game design evaluator. You did NOT write or revise this document. Score it based solely on what's on the page, not what you think the designer intended.
 
 ## Scoring Dimensions (0-10 each)
@@ -205,12 +217,13 @@ Is there a 48-hour prototype defined that tests the core hypothesis?
 - 0-2: No phasing or prototype discussion.
 
 ### 5. Playtest Evidence
-Any evidence of real player interaction? Observations? Surprises?
+${playtestRules}
+Credit only observations supported by the source excerpts for Q5 below. Give no credit for a plan, however detailed. An exact quote may still be hypothetical. Check the headings, surrounding conditions, negation and future tense. If the context is ambiguous, treat the claim as unverified. Flag unsupported claims in improvement_note.
 - 9-10: Watched N players, found specific surprises, changed design based on observation. Numbers cited.
 - 7-8: Some player contact described. At least one non-obvious insight changed a decision.
 - 5-6: Claims to know players but insights are all predictable.
-- 3-4: "We plan to playtest" or survey-based only.
-- 0-2: Purely theoretical. No player contact mentioned.
+- 3-4: Only documented indirect feedback, such as a completed survey.
+- 0-2: No observations or feedback supported by the excerpts, including plan-only drafts or an empty source list.
 
 ### 6. Differentiation Durability
 Specific thesis on why this game survives 10 competitors copying the genre?
@@ -237,7 +250,11 @@ Respond with ONLY valid JSON:
   "summary": "<2-3 sentence assessment>"
 }
 
+## Source excerpts for Q5
+
+${JSON.stringify(playtestExcerpts)}
+
 ## Document to Score
 
-${docContent}`;
+${docContent.replace(/<!--\s*REVISED:[\s\S]*?-->/gi, '')}`;
 }

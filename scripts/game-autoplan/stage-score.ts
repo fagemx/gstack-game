@@ -26,8 +26,9 @@ export async function score(
   docId: string,
   round: number,
   threshold: number,
+  playtestExcerpts: string[],
 ): Promise<ApiCallResult<ScoreResult>> {
-  const prompt = scorePrompt(docContent, docId, round);
+  const prompt = scorePrompt(docContent, docId, round, playtestExcerpts);
   const result = await callClaude(prompt, model, 8192);
 
   const jsonMatch = result.text.match(/\{[\s\S]*\}/);
